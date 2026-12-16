@@ -1,0 +1,280 @@
+{
+  "name": "LexiGuard - Terms & Conditions AI Analyzer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "LexiGuard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-lexiguard",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 340],
+      "webhookId": "lexiguard-webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Classify the user's request about a Terms & Conditions document into exactly ONE category:\n- SUMMARY (if the user wants a general summary, overview, TL;DR, or key points)\n- FAIRNESS (if the user asks whether the terms are fair, safe, risky, predatory, or asks for red flags/audit)\n- SPECIFIC (if the user asks a specific question such as data sharing, refunds, arbitration, cancellation, etc.)\n\nReply with ONLY one word: SUMMARY, FAIRNESS, or SPECIFIC.\n\nUser Concern:\n{{ $json.body.Concerns }}"
+      },
+      "id": "intent-classifier",
+      "name": "Intent Classifier",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [440, 340]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "gemini-classifier-model",
+      "name": "Gemini Classifier Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [440, 560]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "SUMMARY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SUMMARY"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "FAIRNESS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FAIRNESS"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "route-intent",
+      "name": "Route by Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [720, 340]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are LexiGuard, a consumer-protection legal analyst. Provide a clear, well-structured Markdown summary of the following Terms & Conditions document.\n\nInclude:\n1. **Overview & Key Obligations**\n2. **Data Privacy & Sharing**\n3. **Fees, Billing & Cancellation**\n4. **Notable Clauses & Watchouts**\n\nUse plain everyday language and cite relevant sections where helpful.\n\nUser Prompt: {{ $('Webhook').item.json.body.Concerns }}\n\nDocument Text:\n{{ $('Webhook').item.json.body.documentText }}"
+      },
+      "id": "summary-agent",
+      "name": "Summary Agent",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1000, 140]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are LexiGuard, a consumer-protection legal auditor. Conduct a Fairness Audit of the following Terms & Conditions document.\n\nEvaluate and format in Markdown:\n1. **Overall Fairness Verdict** (Fair / Mixed / Unfavorable to Consumer)\n2. **Red Flags & One-Sided Clauses** (e.g., forced arbitration, broad liability waivers, unilateral changes, data selling)\n3. **Consumer-Friendly Protections** (if any)\n4. **Plain-Language Recommendations**\n\nQuote exact relevant snippets where applicable.\n\nUser Prompt: {{ $('Webhook').item.json.body.Concerns }}\n\nDocument Text:\n{{ $('Webhook').item.json.body.documentText }}"
+      },
+      "id": "fairness-agent",
+      "name": "Fairness Audit Agent",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1000, 340]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are LexiGuard, a consumer-protection legal assistant. Answer the user's specific concern using ONLY the provided Terms & Conditions document.\n\nFormat in clear Markdown:\n1. **Direct Answer** (Yes / No / Partially, with plain-English explanation)\n2. **Relevant Clauses** (exact quotes or close paraphrases from the text)\n3. **What This Means for You** (practical implications)\n\nIf the document does not mention the topic, state that clearly instead of guessing.\n\nUser Concern: {{ $('Webhook').item.json.body.Concerns }}\n\nDocument Text:\n{{ $('Webhook').item.json.body.documentText }}"
+      },
+      "id": "specific-agent",
+      "name": "Specific Concern Agent",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1000, 540]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "gemini-analysis-model",
+      "name": "Gemini Analysis Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [1000, 760]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"text\": $json.text } }}",
+        "options": {}
+      },
+      "id": "respond-to-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1320, 340]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Intent Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Classifier Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Intent Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Classifier": {
+      "main": [
+        [
+          {
+            "node": "Route by Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Intent": {
+      "main": [
+        [
+          {
+            "node": "Summary Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fairness Audit Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Specific Concern Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Analysis Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summary Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Fairness Audit Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Specific Concern Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fairness Audit Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Specific Concern Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

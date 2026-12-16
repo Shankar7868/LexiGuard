@@ -25,7 +25,8 @@ vercel>=34.0.0
 # ---------------------------------------------------------
 # 3. Backend & AI Requirements (External Infrastructure)
 # ---------------------------------------------------------
-n8n>=1.0.0          # Self-hosted on AWS EC2 or n8n Cloud
+n8n>=1.0.0          # Self-hosted locally in Docker Desktop
+ngrok>=3.0.0        # Static URL tunnel (ngrok/ngrok:latest in Docker)
 langchain           # (Operated inside n8n)
 Google Gemini API   # API Key required for gemini-2.5-flash models
 
@@ -33,4 +34,4 @@ Google Gemini API   # API Key required for gemini-2.5-flash models
 # 4. Deployment Infrastructure
 # ---------------------------------------------------------
 # - Vercel (For React Frontend and API Proxy)
-# - AWS EC2 (Ubuntu 24.04 recommended for n8n Docker host)
+# - Docker Desktop (Local n8n + ngrok static tunnel)

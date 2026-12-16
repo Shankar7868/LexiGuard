@@ -5,7 +5,7 @@ This is the production-ready Vite frontend designed specifically for the **LexiG
 ## Features
 - **Premium UI:** Glassmorphism design with a dark mode gradient theme.
 - **Responsive:** Fully responsive across all devices.
-- **Secure Architecture:** Built with Vite for the frontend, but utilizes **Vercel Serverless Functions** (`api/analyze.js`) to act as a secure proxy. This elegantly solves the "Mixed Content" error by allowing Vercel (HTTPS) to communicate with your EC2 instance (HTTP) securely on the backend without triggering browser blocks.
+- **Secure Architecture:** Built with Vite for the frontend, and uses **Vercel Serverless Functions** (`api/analyze.js`) to proxy requests in production to your ngrok static URL (`https://haste-had-crock.ngrok-free.dev/webhook/LexiGuard`), while Vite's dev proxy forwards `/api/analyze` directly to `http://localhost:5678/webhook/LexiGuard` during local development.
 
 ## 1. Local Development (Testing it out)
 
@@ -29,5 +29,8 @@ To run the application locally on your machine and test it:
 
 Within 60 seconds, Vercel will provide you with a live, production-ready HTTPS URL for your application!
 
-## How it Connects to your EC2 Instance
-If your EC2 IP address ever changes (currently `13.53.216.50`), simply update the `N8N_WEBHOOK_URL` constant inside `api/analyze.js` (and `vite.config.ts` for local testing) and push the code to GitHub. Vercel will automatically redeploy the update!
+## How it Connects to Local n8n + ngrok
+- **Local Development (`npm run dev`):** Requests to `/api/analyze` proxy to `http://localhost:5678/webhook/LexiGuard` (override via `VITE_N8N_WEBHOOK_URL` in `.env.local`).
+- **Production (Vercel):** `api/analyze.js` forwards requests to `process.env.N8N_WEBHOOK_URL` or defaults to `https://haste-had-crock.ngrok-free.dev/webhook/LexiGuard`.
+
+If your ngrok static domain ever changes, update `N8N_WEBHOOK_URL` in Vercel Environment Variables (or the fallback in `api/analyze.js`) and `NGROK_DOMAIN` in `.env.docker`.

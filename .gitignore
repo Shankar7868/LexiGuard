@@ -1,0 +1,9 @@
+# Environment files (keep secrets like NGROK_AUTHTOKEN out of git)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# OS / Editor
+.DS_Store
+Thumbs.db

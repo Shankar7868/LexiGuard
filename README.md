@@ -27,8 +27,8 @@
 LexiGuard is built with a highly decoupled modern stack:
 
 1. **Frontend (Vercel):** React + Vite application that handles UI, client-side PDF text extraction, and resilient backend polling.
-2. **API Gateway (Vercel Serverless):** A lightweight proxy (`api/analyze.js`) that securely forwards requests to the private AWS infrastructure.
-3. **Backend Engine (AWS EC2 + n8n):** An automated workflow orchestrator running on an EC2 instance that dynamically triggers LangChain AI Agents.
+2. **API Gateway (Vercel Serverless):** A lightweight proxy (`api/analyze.js`) that forwards requests over HTTPS to the ngrok static tunnel (`https://haste-had-crock.ngrok-free.dev/webhook/LexiGuard` by default, or `N8N_WEBHOOK_URL` env var).
+3. **Backend Engine (Local Docker Desktop + n8n + ngrok):** An automated workflow orchestrator running locally in Docker Desktop, exposed publicly via an ngrok static domain (`haste-had-crock.ngrok-free.dev`).
 4. **AI Models (Google Gemini 2.5 Flash):** Performs the heavy lifting of semantic understanding and intent classification.
 
 ---
@@ -49,18 +49,35 @@ npm install
 npm run dev
 ```
 
-### 2. Backend Setup
-LexiGuard's backend relies on an active **n8n** instance with the LexiGuard workflow imported.
-1. Start your n8n instance (e.g., on AWS EC2).
-2. Import the `workflow_details.json` (or manually configure the Webhook trigger to point to `/webhook/LexiGuard`).
-3. Ensure your Google Gemini API credentials are valid inside n8n.
+### 2. Backend Setup (Local n8n in Docker Desktop + ngrok)
+LexiGuard's backend runs locally in **Docker Desktop** with **n8n** and an **ngrok** static tunnel (`https://haste-had-crock.ngrok-free.dev`).
+
+#### Option A: Share the already-running EduGenie n8n + ngrok stack
+If `edugenie-n8n` (port `5678`) and `edugenie-ngrok` (`https://haste-had-crock.ngrok-free.dev`) are already running in Docker Desktop:
+1. Open `http://localhost:5678`.
+2. Import [`n8n/workflow_details.json`](n8n/workflow_details.json) into n8n.
+3. Configure your **Google Gemini (PaLM) API** credentials on the Gemini nodes and **Activate** the workflow.
+4. Your webhook is immediately reachable locally at `http://localhost:5678/webhook/LexiGuard` and publicly at `https://haste-had-crock.ngrok-free.dev/webhook/LexiGuard`.
+
+#### Option B: Run LexiGuard's standalone Docker Compose stack
+(Stop `edugenie-n8n` / `edugenie-ngrok` first if they share port `5678` and the static ngrok domain.)
+1. Copy `.env.docker.example` to `.env.docker` and set your `NGROK_AUTHTOKEN`:
+   ```bash
+   cp .env.docker.example .env.docker
+   ```
+2. Start n8n and ngrok in Docker Desktop:
+   ```bash
+   docker compose --env-file .env.docker up -d
+   ```
+3. Open `http://localhost:5678`, import [`n8n/workflow_details.json`](n8n/workflow_details.json), attach your Google Gemini credentials, and **Activate** the workflow.
 
 ### 3. Vercel Deployment
 To deploy this project to Vercel:
 1. Push this repository to GitHub.
 2. Import the repository into your Vercel Dashboard.
 3. Set the **Root Directory** in Vercel to `lexiguard-app`.
-4. Deploy!
+4. (Optional) Set `N8N_WEBHOOK_URL` in Vercel Environment Variables if you change your ngrok domain (defaults to `https://haste-had-crock.ngrok-free.dev/webhook/LexiGuard`).
+5. Deploy! Keep Docker Desktop (`n8n` + `ngrok`) running whenever the live Vercel app handles requests.
 
 ## 🛠️ Built With
 - **React.js** - Frontend UI library
