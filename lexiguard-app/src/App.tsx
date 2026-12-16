@@ -102,7 +102,7 @@ function App() {
 
       while (attempt <= MAX_RETRIES && !success) {
         try {
-          setProgressText(`Sending to AI Analysis Engine... (Attempt ${attempt}/${MAX_RETRIES})`);
+          setProgressText("Sending to AI Analysis Engine...");
           
           const response = await fetch("/api/analyze", {
             method: "POST",
@@ -156,7 +156,7 @@ function App() {
           console.error(`Attempt ${attempt} failed:`, err.message);
           attempt++;
           if (attempt <= MAX_RETRIES) {
-            setProgressText(`Retrying... (${attempt}/${MAX_RETRIES})`);
+            setProgressText("Retrying...");
             await new Promise(resolve => setTimeout(resolve, 2000));
           }
         }

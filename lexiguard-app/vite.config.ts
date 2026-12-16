@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const webhookTarget =
-    env.VITE_N8N_WEBHOOK_URL || 'http://localhost:5678/webhook/LexiGuard'
+    env.VITE_N8N_WEBHOOK_URL || 'http://localhost:5679/webhook/LexiGuard'
 
   return {
     plugins: [react()],
